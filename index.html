@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>今日已放學班別 - 專業管理系統</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-accent: #1e293b;
+      --glass-white: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --primary-green: #10b981;
+      --primary-glow: rgba(16, 185, 129, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; transition: all 0.2s ease-out; }
+    
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: "Inter", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    }
+
+    /* 背景裝飾 */
+    body::before {
+      content: "";
+      position: absolute;
+      top: -10%; left: -10%;
+      width: 40%; height: 40%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%);
+      z-index: -1;
+    }
+
+    .app {
+      height: 100vh;
+      width: 100vw;
+      padding: 1.5vh 1.5vw;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5vh;
+    }
+
+    /* 頂部標題與時間列 */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5vh 3vw;
+      background: var(--glass-white);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(26px, 3.8vw, 48px);
+      font-weight: 900;
+      background: linear-gradient(to right, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    /* 時鐘區域優化 */
+    .clock-container {
+      text-align: right;
+      line-height: 1.2;
+    }
+    
+    .date-display {
+      font-size: clamp(14px, 1.4vw, 22px);
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .time-display {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: clamp(22px, 2.5vw, 40px);
+      color: var(--primary-green);
+      font-weight: 800;
+      text-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    /* 主網格區 */
+    .main-grid {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass-white);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    table {
+      width: 100%;
+      height: 100%;
+      border-collapse: separate;
+      border-spacing: 10px;
+      table-layout: fixed;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: clamp(14px, 1.3vw, 20px);
+      font-weight: 600;
+      padding-bottom: 5px;
+    }
+
+    /* 年級欄位置中優化 */
+    .grade-label {
+      width: 12%;
+      font-weight: 900;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 18px;
+      font-size: clamp(18px, 2.2vw, 32px);
+      text-align: center; /* 水平置中 */
+      vertical-align: middle; /* 垂直置中 */
+      border: 1px solid transparent;
+    }
+
+    /* 班級卡片 */
+    .cell {
+      background: var(--bg-accent);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .cell:hover {
+      transform: scale(1.02);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .class-id {
+      font-size: clamp(30px, 4.8vw, 64px);
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-size: clamp(12px, 1.2vw, 18px);
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 100px;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* 已放學狀態 */
+    .cell.done {
+      background: radial-gradient(circle at top left, #059669, #064e3b);
+      border-color: #10b981;
+      box-shadow: 0 10px 40px rgba(16, 185, 129, 0.25);
+    }
+
+    .cell.done .class-id {
+      color: white;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .cell.done .status-badge {
+      background: white;
+      color: #064e3b;
+      border: none;
+    }
+
+    /* 按鈕 */
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #fff; color: #000; }
+    button.danger:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>今日已放學班別</h1>
+      </div>
+      
+      <div class="clock-container">
+        <div id="date" class="date-display">2026年4月28日 星期二</div>
+        <div id="time" class="time-display">00:00:00</div>
+      </div>
+
+      <div class="btn-group">
+        <button onclick="toggleFullscreen()">全螢幕</button>
+        <button class="danger" onclick="clearAll()">重置全部</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <table id="targetTable">
+        </table>
+    </div>
+  </div>
+
+  <script>
+    const grades = ["六年級", "五年級", "四年級", "三年級", "二年級", "一年級"];
+    const sections = ["A", "B", "C", "D"];
+    const STORAGE_KEY = "SCHOOL_DISMISSAL_PRO_V2";
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+    function render() {
+      const table = document.getElementById("targetTable");
+      let html = `<thead><tr><th style="width:12%">年級</th>`;
+      sections.forEach(s => html += `<th>${s} 班</th>`);
+      html += `</tr></thead><tbody>`;
+
+      grades.forEach(g => {
+        const gNum = {"一年級":1,"二年級":2,"三年級":3,"四年級":4,"五年級":5,"六年級":6}[g];
+        html += `<tr><td class="grade-label">${g}</td>`;
+        sections.forEach(s => {
+          const id = `${gNum}${s}`;
+          const isDone = state[id] || false;
+          html += `
+            <td class="cell ${isDone ? 'done' : ''}" onclick="toggle('${id}')">
+              <div class="class-id">${id}</div>
+              <div class="status-badge">${isDone ? '已放學' : '在校中'}</div>
+            </td>`;
+        });
+        html += `</tr>`;
+      });
+      table.innerHTML = html + `</tbody>`;
+    }
+
+    function toggle(id) {
+      state[id] = !state[id];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function clearAll() {
+      if(confirm("確定要重置所有班級狀態嗎？")) {
+        state = {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      
+      // 更新日期
+      const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+      document.getElementById("date").innerText = now.toLocaleDateString('zh-TW', dateOptions);
+      
+      // 更新時間
+      const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+      document.getElementById("time").innerText = now.toLocaleTimeString('zh-TW', timeOptions);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    // 初始化
+    setInterval(updateClock, 1000);
+    updateClock();
+    render();
+  </script>
+</body>
+</html>
